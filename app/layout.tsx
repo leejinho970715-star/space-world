@@ -3,7 +3,7 @@ import "./globals.css";
 
 const siteTitle = "Space World — Explorer App";
 const siteDescription = "Complete a six-stage journey from Earth to Satellites, record every discovery in your Flight Log, and become a Space World explorer.";
-const socialImage = "https://cosmos-ar-explorer.leejinho970715.chatgpt.site/og-space-world.jpg";
+const socialImage = "https://leejinho970715-star.github.io/space-world/og-space-world.jpg";
 
 export const metadata: Metadata = {
   title: siteTitle,
