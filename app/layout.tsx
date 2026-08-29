@@ -3,7 +3,7 @@ import "./globals.css";
 
 const siteTitle = "Space World — Explorer App";
 const siteDescription = "Complete a six-stage journey from Earth to Satellites, record every discovery in your Flight Log, and become a Space World explorer.";
-const socialImage = "https://cosmos-ar-explorer.leejinho970715.chatgpt.site/og-app.png";
+const socialImage = "https://cosmos-ar-explorer.leejinho970715.chatgpt.site/og-space-world.jpg";
 
 export const metadata: Metadata = {
   title: siteTitle,
@@ -17,9 +17,9 @@ export const metadata: Metadata = {
     description: siteDescription,
     images: [{
       url: socialImage,
-      width: 1536,
-      height: 1024,
-      alt: "Space World Explorer App Flight Log journey",
+      width: 1200,
+      height: 630,
+      alt: "Space World astronaut overlooking Earth, Saturn and a spiral galaxy",
     }],
   },
   twitter: {
