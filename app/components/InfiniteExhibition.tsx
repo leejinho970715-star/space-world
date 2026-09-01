@@ -32,9 +32,10 @@ const wrappedDistance = (index: number, active: number, length: number) => {
 
 export default function InfiniteExhibition({ chapter, title, lede, note, items, tone = "archive" }: Props) {
   const [active, setActive] = useState(0);
-  const [drag, setDrag] = useState(0);
   const [dragging, setDragging] = useState(false);
+  const viewportRef = useRef<HTMLDivElement>(null);
   const pointerStart = useRef(0);
+  const dragOffset = useRef(0);
   const wheelLock = useRef(false);
   const activeItem = items[active];
   const go = useCallback((direction: number) => setActive(current => (current + direction + items.length) % items.length), [items.length]);
@@ -61,13 +62,16 @@ export default function InfiniteExhibition({ chapter, title, lede, note, items, 
   };
 
   const onPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (dragging) setDrag(event.clientX - pointerStart.current);
+    if (!dragging) return;
+    dragOffset.current = event.clientX - pointerStart.current;
+    viewportRef.current?.style.setProperty("--drag", `${dragOffset.current}px`);
   };
 
   const finishDrag = () => {
     if (!dragging) return;
-    if (Math.abs(drag) > 45) go(drag < 0 ? 1 : -1);
-    setDrag(0);
+    if (Math.abs(dragOffset.current) > 45) go(dragOffset.current < 0 ? 1 : -1);
+    dragOffset.current = 0;
+    viewportRef.current?.style.setProperty("--drag", "0px");
     setDragging(false);
   };
 
@@ -97,7 +101,9 @@ export default function InfiniteExhibition({ chapter, title, lede, note, items, 
       </header>
 
       <div
+        ref={viewportRef}
         className={`exhibition-viewport${dragging ? " is-dragging" : ""}`}
+        style={{ "--drag": "0px" } as CSSProperties}
         onWheel={onWheel}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -118,7 +124,7 @@ export default function InfiniteExhibition({ chapter, title, lede, note, items, 
         <div className="exhibition-track">
           {items.map((item, index) => {
             const slot = wrappedDistance(index, active, items.length);
-            const style = { "--slot": slot, "--drag": `${drag}px` } as CSSProperties;
+            const style = { "--slot": slot } as CSSProperties;
             return <button
               className={`exhibition-card${slot === 0 ? " active" : ""}`}
               style={style}
@@ -129,7 +135,7 @@ export default function InfiniteExhibition({ chapter, title, lede, note, items, 
               aria-label={`${item.title}, ${item.period}`}
               key={item.title}
             >
-              <img src={item.image} alt={item.alt} draggable={false}/>
+              <img src={item.image} alt={item.alt} draggable={false} loading="lazy" decoding="async"/>
               <span className="exhibition-card-shade"/>
               <span className="exhibition-card-number">{String(index + 1).padStart(2, "0")}</span>
               <span className="exhibition-card-label"><small>{item.eyebrow}</small><b>{item.title}</b></span>

@@ -19,19 +19,22 @@ const manifestoOffsets=manifestoSegments.map((_,index)=>manifestoSegments.slice(
 const manifestoLength=manifestoSegments.reduce((sum,item)=>sum+item.text.length,0);
 
 export default function IntroExperience(){
-  const [phase,setPhase]=useState<"video"|"manifesto"|"hidden">("video");
+  const [phase,setPhase]=useState<"checking"|"video"|"manifesto"|"hidden">("checking");
   const [typedCount,setTypedCount]=useState(0);
   const skipButton=useRef<HTMLButtonElement>(null);
   const previousOverflow=useRef("");
 
   useEffect(()=>{
-    if(window.sessionStorage.getItem(INTRO_SESSION_KEY)==="true"){
-      setPhase("hidden");
-      return;
-    }
-    previousOverflow.current=document.body.style.overflow;
-    document.body.style.overflow="hidden";
-    return()=>{document.body.style.overflow=previousOverflow.current};
+    const frame=window.requestAnimationFrame(()=>{
+      if(window.sessionStorage.getItem(INTRO_SESSION_KEY)==="true"){
+        setPhase("hidden");
+        return;
+      }
+      previousOverflow.current=document.body.style.overflow;
+      document.body.style.overflow="hidden";
+      setPhase("video");
+    });
+    return()=>{window.cancelAnimationFrame(frame);document.body.style.overflow=previousOverflow.current};
   },[]);
 
   useEffect(()=>{
@@ -61,6 +64,7 @@ export default function IntroExperience(){
   };
 
   if(phase==="hidden")return null;
+  if(phase==="checking")return <div className="intro-experience" aria-hidden="true"/>;
 
   if(phase==="video")return <div className="intro-experience" onPointerMove={followCursor}>
       <video className="intro-video" src="/space-world-intro.mp4" autoPlay muted playsInline preload="auto" onEnded={showManifesto} onError={showManifesto}/>

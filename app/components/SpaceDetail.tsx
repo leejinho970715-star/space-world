@@ -32,8 +32,8 @@ function MagnifierVisual({item,index}:{item:Item;index:number}){
    onBlur={event=>event.currentTarget.classList.remove("is-magnifying")}
  >
    <span>{String(index+1).padStart(2,"0")}</span>
-   <img className="detail-asset" src={item.image} alt={`Transparent photorealistic 3D render of ${item.title}`}/>
-   <div className="magnifier-crop" aria-hidden="true"><img src={item.image} alt=""/></div>
+   <img className="detail-asset" src={item.image} alt={`Transparent photorealistic 3D render of ${item.title}`} loading="lazy" decoding="async"/>
+   <div className="magnifier-crop" aria-hidden="true"><img src={item.image} alt="" loading="lazy" decoding="async"/></div>
    <i className="magnifier-ring" aria-hidden="true"/>
    <small className="magnifier-hint" aria-hidden="true">HOVER TO MAGNIFY</small>
  </div>;
@@ -45,7 +45,7 @@ export default function SpaceDetail({section,title,lede,items}:{section:string;t
    const heroItems=gsap.utils.toArray<HTMLElement>(".sub-hero>*");
    gsap.fromTo(heroItems,{y:70,opacity:0},{y:0,opacity:1,duration:1.1,stagger:.12,ease:"power3.out",clearProps:"transform,opacity"});
    gsap.utils.toArray<HTMLElement>(".detail-row").forEach((row,i)=>{const asset=row.querySelector(".detail-asset");gsap.from(row.querySelector(".detail-copy"),{x:i%2?80:-80,opacity:0,duration:1,scrollTrigger:{trigger:row,start:"top 50%"}});gsap.to(asset,{rotation:i%2?28:-28,yPercent:i%2?-12:12,ease:"none",scrollTrigger:{trigger:row,start:"top 50%",end:"bottom top",scrub:1.1}})});
-   gsap.utils.toArray<HTMLElement>(".detail-visual").forEach((visual,i)=>gsap.to(visual,{y:i%2?-10:10,rotation:i%2?-.35:.35,duration:3.8+i*.35,repeat:-1,yoyo:true,ease:"sine.inOut"}));
+   gsap.utils.toArray<HTMLElement>(".detail-visual").forEach((visual,i)=>gsap.to(visual,{y:i%2?-10:10,rotation:i%2?-.35:.35,duration:3.8+i*.35,repeat:-1,yoyo:true,ease:"sine.inOut",scrollTrigger:{trigger:visual,start:"top bottom",end:"bottom top",toggleActions:"play pause resume pause"}}));
    animateContent(root.current!);
  },root);return()=>ctx.revert()},[]);
  return <main ref={root} className="subpage"><header className="topbar solid"><a className="brand" href="/"><img className="brand-logo" src="/logo-cosmos.png" alt=""/>SPACE <b>WORLD</b></a><Navigation/><a className="back-home" href="/">← Field guide</a></header>
