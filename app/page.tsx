@@ -9,6 +9,7 @@ import Navigation from "./components/Navigation";
 import SiteFooter from "./components/SiteFooter";
 import IntroExperience from "./components/IntroExperience";
 import { animateContent } from "./components/contentMotion";
+import { installSceneScroll, type ScrollScene } from "./components/sceneScroll";
 
 const planets = [
   { name:"Mercury", fact:"A cratered world shaped by extreme heat and cold.", temp:"167°C", orbit:"88 days", image:"/planet-mercury-transparent.png", size:240 },
@@ -115,10 +116,11 @@ export default function Home() {
   const [activeConstellation,setActiveConstellation]=useState(0),[activeSatellite,setActiveSatellite]=useState(0),[activeGalaxy,setActiveGalaxy]=useState(0),[activePlanet,setActivePlanet]=useState(0);
   const [chatInput,setChatInput]=useState(""),[chatMessages,setChatMessages]=useState([{from:"mio",text:"Hi, I’m Mio. Ask me anything about this journey."}]);
   const [showTop,setShowTop]=useState(false);
+  const sceneIndexes=useRef({galaxy:0,constellation:0,satellite:0,planet:0});
+  useLayoutEffect(()=>{sceneIndexes.current={galaxy:activeGalaxy,constellation:activeConstellation,satellite:activeSatellite,planet:activePlanet}},[activeGalaxy,activeConstellation,activeSatellite,activePlanet]);
   useLayoutEffect(()=>{let frame=0;const update=()=>{frame=0;setShowTop(window.scrollY>window.innerHeight*.6)};const onScroll=()=>{if(!frame)frame=requestAnimationFrame(update)};update();window.addEventListener("scroll",onScroll,{passive:true});return()=>{window.removeEventListener("scroll",onScroll);cancelAnimationFrame(frame)}},[]);
   useLayoutEffect(()=>{gsap.registerPlugin(ScrollTrigger);let removeWheelSteps=()=>{},cancelled=false;const removeNativeListeners:Array<()=>void>=[];const ctx=gsap.context(()=>{
     document.querySelectorAll<HTMLElement>("main > .planet-scroll").forEach((section,index)=>{if(index>0)section.remove()});
-    const sceneDistance=()=>Math.max(2600,window.innerHeight*5);
     const heroTimeline=gsap.timeline({paused:true});
     heroTimeline.fromTo(".hero-image",{opacity:0,scale:1.18},{opacity:1,scale:1.04,duration:1.2,ease:"power2.out"})
       .from(".hero-copy>.eyebrow",{opacity:0,y:26,duration:.55},">")
@@ -130,73 +132,35 @@ export default function Home() {
       .fromTo(".story-line",{opacity:0,y:38,scale:.9},{opacity:1,y:0,scale:1,duration:.9,ease:"power3.out"},">");
     const heroSection=document.querySelector<HTMLElement>(".hero-scroll");
     const asteroidSection=document.querySelector<HTMLElement>(".asteroid-belt");
-    const spacecraftSection=document.querySelector<HTMLElement>(".spacecraft-showcase");
     const spacecraftGrid=document.querySelector<HTMLElement>(".spacecraft-grid");
     const spacecraftTimeline=gsap.timeline({paused:true}).fromTo(".spacecraft-card",
       {scale:.08,y:140,z:-900,opacity:.38,rotation:(i,target)=>target.dataset.side==="left"?-10:10,filter:"blur(1.8px)"},
       {scale:1,y:0,z:0,opacity:1,rotation:0,filter:"blur(0px)",duration:1,stagger:.12,ease:"power2.out"},0);
-    const isTouchViewport=window.matchMedia("(max-width: 800px), (pointer: coarse)").matches;
-    if(isTouchViewport){
-      heroTimeline.progress(.16);
-      if(heroSection)ScrollTrigger.create({trigger:heroSection,start:"top top",end:"bottom top",scrub:.7,onUpdate:self=>heroTimeline.progress(.16+self.progress*.84)});
-      if(spacecraftGrid)ScrollTrigger.create({trigger:spacecraftGrid,start:"top 70%",end:"bottom 55%",scrub:.8,onUpdate:self=>spacecraftTimeline.progress(self.progress)});
-    }
-    const steppedSections=[
-      {element:document.querySelector<HTMLElement>(".galaxy-explorer"),length:galaxyTypes.length,set:setActiveGalaxy},
-      {element:document.querySelector<HTMLElement>(".constellation-explorer"),length:constellations.length,set:setActiveConstellation},
-      {element:document.querySelector<HTMLElement>(".satellite-orbit"),length:satelliteData.length,set:setActiveSatellite},
-      {element:document.querySelector<HTMLElement>(".planet-scroll"),length:planets.length,set:setActivePlanet},
-    ];
-    const stepIndexes=new Map<HTMLElement,number>();
-    steppedSections.forEach(item=>{if(item.element)stepIndexes.set(item.element,0)});
-    let heroStep=0,spacecraftStep=0,lastWheelAt=0,smoothFrame=0,aligningElement:HTMLElement|null=null,asteroidStarted=false,asteroidComplete=false,spacecraftLeaving=false;
-    const isHeroActive=(element:HTMLElement)=>{const rect=element.getBoundingClientRect();return rect.top<=window.innerHeight*.12&&rect.bottom>=window.innerHeight*.88};
-    const isMidActive=(element:HTMLElement)=>{const rect=element.getBoundingClientRect();const midpoint=window.innerHeight*.5;return rect.top<=midpoint&&rect.bottom>=midpoint};
-    const alignSection=(element:HTMLElement)=>{if(aligningElement)return;const offset=element.getBoundingClientRect().top;if(Math.abs(offset)<=2)return;const from=window.scrollY,target=Math.max(0,from+offset),started=performance.now(),duration=620;aligningElement=element;const tick=(time:number)=>{const progress=Math.min(1,(time-started)/duration),eased=1-Math.pow(1-progress,4);window.scrollTo({top:from+(target-from)*eased,behavior:"auto"});if(progress<1)smoothFrame=requestAnimationFrame(tick);else{aligningElement=null;ScrollTrigger.update()}};smoothFrame=requestAnimationFrame(tick)};
-    const onWheel=(event:WheelEvent)=>{
-      if(Math.abs(event.deltaY)<4)return;
-      const direction=event.deltaY>0?1:-1;
-      const now=Date.now();
-      if(aligningElement){event.preventDefault();return}
-      if(heroSection&&isHeroActive(heroSection)){
-        const waiting=direction>0&&heroStep<8;
-        const rewinding=direction<0&&heroStep>0;
-        if(waiting||rewinding){event.preventDefault();alignSection(heroSection);if(now-lastWheelAt>300){heroStep=Math.max(0,Math.min(8,heroStep+direction));gsap.to(heroTimeline,{progress:heroStep/8,duration:.45,ease:"power2.out",overwrite:true});lastWheelAt=now}return}
-      }
-      if(asteroidSection&&isMidActive(asteroidSection)&&direction>0&&!asteroidComplete){event.preventDefault();alignSection(asteroidSection);if(!asteroidStarted){asteroidStarted=true;gsap.timeline({onComplete:()=>{asteroidComplete=true;const nextSection=asteroidSection.nextElementSibling as HTMLElement|null;if(nextSection)requestAnimationFrame(()=>alignSection(nextSection))}}).to(".asteroid-layer",{xPercent:(i)=>i%2?28:-22,yPercent:(i)=>i*8-8,rotation:(i)=>i%2?70:-55,duration:3,ease:"power1.inOut",stagger:.08},0).to(".belt-mascot",{x:-34,y:-24,rotation:-9,duration:3,ease:"sine.inOut"},0)}return}
-      const spacecraftGridRect=spacecraftGrid?.getBoundingClientRect();
-      const spacecraftImagesVisible=!!spacecraftGridRect&&spacecraftGridRect.top<=window.innerHeight*.5&&spacecraftGridRect.bottom>=window.innerHeight*.5;
-      if(spacecraftSection&&spacecraftImagesVisible&&(spacecraftLeaving||(direction>0&&spacecraftStep<8)||(direction<0&&spacecraftStep>0))){
-        event.preventDefault();
-        if(spacecraftLeaving)return;
-        if(now-lastWheelAt>300){
-          const next=Math.max(0,Math.min(8,spacecraftStep+direction));
-          spacecraftStep=next;
-          const completed=direction>0&&next===8;
-          if(completed)spacecraftLeaving=true;
-          gsap.to(spacecraftTimeline,{progress:next/8,duration:.55,ease:"power2.out",overwrite:true,onComplete:()=>{
-            if(!completed)return;
-            const nextSection=spacecraftSection.nextElementSibling as HTMLElement|null;
-            if(nextSection)requestAnimationFrame(()=>alignSection(nextSection));
-            window.setTimeout(()=>{spacecraftLeaving=false},900);
-          }});
-          lastWheelAt=now;
-        }
-        return;
-      }
-      for(const item of steppedSections){
-        if(!item.element||!isMidActive(item.element))continue;
-        const current=stepIndexes.get(item.element)??0;
-        const shouldHold=direction>0?current<item.length-1:current>0;
-        if(shouldHold){event.preventDefault();alignSection(item.element);if(now-lastWheelAt>420){const next=Math.max(0,Math.min(item.length-1,current+direction));stepIndexes.set(item.element,next);item.set(next);lastWheelAt=now}return}
-      }
+    const asteroidTimeline=gsap.timeline({paused:true})
+      .to(".asteroid-layer",{xPercent:(i)=>i%2?28:-22,yPercent:(i)=>i*8-8,rotation:(i)=>i%2?70:-55,duration:3,ease:"power1.inOut",stagger:.08},0)
+      .to(".belt-mascot",{x:-34,y:-24,rotation:-9,duration:3,ease:"sine.inOut"},0);
+    const scenes:ScrollScene[]=[];
+    const addScene=(element:HTMLElement|null,options:Omit<ScrollScene,"element"|"progress">)=>{
+      if(element)scenes.push({element,progress:0,...options});
     };
-    if(!isTouchViewport)window.addEventListener("wheel",onWheel,{passive:false,capture:true});
-    removeWheelSteps=()=>{cancelAnimationFrame(smoothFrame);if(!isTouchViewport)window.removeEventListener("wheel",onWheel,{capture:true})};
+    addScene(heroSection?.querySelector<HTMLElement>(".hero-sticky")??heroSection,{distance:1100,timeline:heroTimeline});
+    addScene(asteroidSection?.querySelector<HTMLElement>(".cinematic-sticky")??null,{distance:800,timeline:asteroidTimeline,timed:true});
+    addScene(spacecraftGrid,{distance:1000,timeline:spacecraftTimeline});
+    const galaxyTimeline=gsap.timeline({paused:true}).fromTo(".galaxy-core",{scale:.18,opacity:.3},{scale:1.2,opacity:1,duration:1,ease:"none"});
+    const orbitTimeline=gsap.timeline({paused:true}).to(".orbit-earth",{rotation:70,duration:1,ease:"none"});
+    const steppedSections=[
+      {selector:".galaxy-sticky",key:"galaxy" as const,length:galaxyTypes.length,set:setActiveGalaxy},
+      {selector:".constellation-explorer>.cinematic-sticky",key:"constellation" as const,length:constellations.length,set:setActiveConstellation},
+      {selector:".satellite-orbit>.cinematic-sticky",key:"satellite" as const,length:satelliteData.length,set:setActiveSatellite},
+      {selector:".planet-sticky",key:"planet" as const,length:planets.length,set:setActivePlanet},
+    ];
+    steppedSections.forEach(item=>addScene(document.querySelector<HTMLElement>(item.selector),{
+      distance:(item.length-1)*220,count:item.length,readIndex:()=>sceneIndexes.current[item.key],setIndex:item.set,settleMs:item.key==="planet"?900:750,
+      timeline:item.key==="galaxy"?galaxyTimeline:item.key==="satellite"?orbitTimeline:undefined,
+    }));
     gsap.utils.toArray<HTMLElement>(".gsap-reveal").forEach(el=>gsap.from(el,{y:80,opacity:0,duration:1.1,scrollTrigger:{trigger:el,start:"top 50%"}}));
     gsap.utils.toArray<HTMLElement>(".space-asset").forEach((el,i)=>gsap.to(el,{rotation:i%2?18:-18,y:i%2?-45:45,ease:"none",scrollTrigger:{trigger:el,start:"top 50%",end:"bottom top",scrub:1.2}}));
     gsap.utils.toArray<HTMLElement>(".planet-image").forEach((el,i)=>{gsap.to(el,{rotation:i%2?32:-32,ease:"none",scrollTrigger:{trigger:".planet-scroll",start:"top 50%",end:"bottom top",scrub:.55}});const enter=()=>gsap.to(el,{scale:1.1,duration:.6,ease:"power3.out"});const leave=()=>gsap.to(el,{scale:1,duration:.6,ease:"power3.out"});el.addEventListener("mouseenter",enter);el.addEventListener("mouseleave",leave);removeNativeListeners.push(()=>{el.removeEventListener("mouseenter",enter);el.removeEventListener("mouseleave",leave)})});
-    gsap.fromTo(".galaxy-core",{scale:.18,opacity:.3},{scale:1.2,opacity:1,ease:"none",scrollTrigger:{trigger:".galaxy-explorer",start:"top 50%",end:()=>`+=${sceneDistance()}`,scrub:1}});
     gsap.to(".galaxy-core",{xPercent:2,rotation:3,duration:9,repeat:-1,yoyo:true,ease:"sine.inOut",scrollTrigger:{trigger:".galaxy-explorer",start:"top bottom",end:"bottom top",toggleActions:"play pause resume pause"}});
     gsap.to(".constellation-stage",{x:10,y:-14,duration:6,repeat:-1,yoyo:true,ease:"sine.inOut",scrollTrigger:{trigger:".constellation-explorer",start:"top bottom",end:"bottom top",toggleActions:"play pause resume pause"}});
     gsap.to(".constellation-stage img",{opacity:.76,duration:2.8,repeat:-1,yoyo:true,ease:"sine.inOut",scrollTrigger:{trigger:".constellation-explorer",start:"top bottom",end:"bottom top",toggleActions:"play pause resume pause"}});
@@ -205,11 +169,17 @@ export default function Home() {
     gsap.to(".finale-mascot",{y:-24,x:10,rotation:3.5,duration:3.6,repeat:-1,yoyo:true,ease:"sine.inOut",scrollTrigger:{trigger:".finale",start:"top bottom",end:"bottom top",toggleActions:"play pause resume pause"}});
     gsap.fromTo(".finale-mascot-wrap",{xPercent:18,yPercent:12,rotation:7},{xPercent:-5,yPercent:-5,rotation:-4,ease:"none",scrollTrigger:{trigger:".finale",start:"top 50%",end:"bottom top",scrub:1.2}});
     gsap.to(".mini-system",{rotation:120,ease:"none",scrollTrigger:{trigger:".finale",start:"top 50%",end:"bottom top",scrub:1.2}});
-    gsap.utils.toArray<HTMLElement>(".guide-transition").forEach((section)=>{const astronaut=section.querySelector(".transition-astronaut"),copy=section.querySelector(".transition-copy"),progress=section.querySelector(".transition-progress i"),dial=section.querySelector(".transition-orbit-dial"),stars=section.querySelectorAll(".transition-star");const tl=gsap.timeline({scrollTrigger:{trigger:section,start:"top 50%",end:"bottom 50%",scrub:1}});tl.fromTo(astronaut,{xPercent:68,yPercent:18,rotation:11,opacity:0},{xPercent:0,yPercent:0,rotation:0,opacity:1,duration:.34,ease:"power2.out"},0).fromTo(copy,{y:40,opacity:0},{y:0,opacity:1,duration:.24},.08).fromTo(stars,{scale:0,opacity:0},{scale:1,opacity:1,duration:.42,stagger:.035,ease:"back.out(1.8)"},.12).fromTo(dial,{scale:.65,rotation:-45,opacity:0},{scale:1.08,rotation:35,opacity:.7,duration:.78,ease:"none"},.08).fromTo(progress,{scaleX:0},{scaleX:1,duration:1,ease:"none"},0).to(copy,{y:-25,opacity:0,duration:.18},.8).to(stars,{y:-28,opacity:.18,duration:.24,stagger:.02},.74).to(astronaut,{xPercent:-105,yPercent:-12,rotation:-7,opacity:.12,duration:.3,ease:"power1.in"},.72)});
-    gsap.to(".orbit-earth",{rotation:70,ease:"none",scrollTrigger:{trigger:".satellite-orbit",start:"top 50%",end:()=>`+=${sceneDistance()}`,scrub:1.2}});
+    gsap.utils.toArray<HTMLElement>(".guide-transition").forEach((section)=>{const astronaut=section.querySelector(".transition-astronaut"),copy=section.querySelector(".transition-copy"),progress=section.querySelector(".transition-progress i"),dial=section.querySelector(".transition-orbit-dial"),stars=section.querySelectorAll(".transition-star");const tl=gsap.timeline({paused:true});tl.fromTo(astronaut,{xPercent:68,yPercent:18,rotation:11,opacity:0},{xPercent:0,yPercent:0,rotation:0,opacity:1,duration:.34,ease:"power2.out"},0).fromTo(copy,{y:40,opacity:0},{y:0,opacity:1,duration:.24},.08).fromTo(stars,{scale:0,opacity:0},{scale:1,opacity:1,duration:.42,stagger:.035,ease:"back.out(1.8)"},.12).fromTo(dial,{scale:.65,rotation:-45,opacity:0},{scale:1.08,rotation:35,opacity:.7,duration:.78,ease:"none"},.08).fromTo(progress,{scaleX:0},{scaleX:1,duration:1,ease:"none"},0).to(copy,{y:-25,opacity:0,duration:.18},.8).to(stars,{y:-28,opacity:.18,duration:.24,stagger:.02},.74).to(astronaut,{xPercent:-105,yPercent:-12,rotation:-7,opacity:.12,duration:.3,ease:"power1.in"},.72);addScene(section.querySelector<HTMLElement>(".guide-transition-sticky"),{distance:800,timeline:tl})});
     gsap.utils.toArray<HTMLElement>(".journey-step").forEach((el,i)=>gsap.from(el,{y:45,opacity:0,duration:.7,delay:i*.05,scrollTrigger:{trigger:el,start:"top 50%"}}));
+    removeWheelSteps=installSceneScroll(scenes);
     animateContent(root.current!);
-    let refreshFrame=0;const refreshLayout=()=>{cancelAnimationFrame(refreshFrame);refreshFrame=requestAnimationFrame(()=>{if(!cancelled){ScrollTrigger.sort();ScrollTrigger.refresh()}})};document.querySelectorAll<HTMLImageElement>("img").forEach(image=>{if(image.complete)return;image.addEventListener("load",refreshLayout);image.addEventListener("error",refreshLayout);removeNativeListeners.push(()=>{image.removeEventListener("load",refreshLayout);image.removeEventListener("error",refreshLayout)})});refreshLayout();removeNativeListeners.push(()=>cancelAnimationFrame(refreshFrame));
+    let refreshFrame=0,refreshTimer=0,refreshPending=false;
+    const flushRefresh=()=>{if(cancelled||!refreshPending||ScrollTrigger.isScrolling())return;refreshPending=false;cancelAnimationFrame(refreshFrame);refreshFrame=requestAnimationFrame(()=>{if(!cancelled)ScrollTrigger.refresh()})};
+    const refreshLayout=()=>{refreshPending=true;clearTimeout(refreshTimer);refreshTimer=window.setTimeout(flushRefresh,180)};
+    ScrollTrigger.addEventListener("scrollEnd",flushRefresh);
+    document.querySelectorAll<HTMLImageElement>("img").forEach(image=>{if(image.complete)return;image.addEventListener("load",refreshLayout);image.addEventListener("error",refreshLayout);removeNativeListeners.push(()=>{image.removeEventListener("load",refreshLayout);image.removeEventListener("error",refreshLayout)})});
+    document.fonts.ready.then(()=>{if(!cancelled)refreshLayout()});
+    refreshLayout();removeNativeListeners.push(()=>{cancelAnimationFrame(refreshFrame);clearTimeout(refreshTimer);ScrollTrigger.removeEventListener("scrollEnd",flushRefresh)});
   },root);return()=>{cancelled=true;removeWheelSteps();removeNativeListeners.forEach(remove=>remove());ctx.revert()}},[]);
   const hover=(e:React.MouseEvent<HTMLElement>,enter:boolean)=>gsap.to(e.currentTarget.querySelector("img"),{rotation:enter?8:0,scale:enter?1.08:1,duration:.7,ease:"power3.out"});
   const startPlanetDrag=(e:React.PointerEvent<HTMLDivElement>)=>{if((e.target as HTMLElement).closest("button"))return;planetDrag.current={active:true,startX:e.clientX,startIndex:activePlanet,moved:false};e.currentTarget.setPointerCapture(e.pointerId);e.currentTarget.classList.add("dragging")};
@@ -245,7 +215,7 @@ export default function Home() {
 
     <section className="spacecraft-showcase"><div className="spacecraft-heading"><p className="eyebrow"><i/>NASA SPACECRAFT ARCHIVE</p><h2>Machines built<br/><span>to cross the impossible.</span></h2><p>Four spacecraft, four radically different ways of extending human reach.</p><a href="/spacecraft">Explore the fleet →</a></div><div className="spacecraft-grid">{nasaSpacecraft.map((craft,i)=><a href="/spacecraft" className="spacecraft-card" data-side={i%2?"right":"left"} key={craft.name}><small>0{i+1} · {craft.type}</small><img src={craft.image} alt={`Photorealistic 3D render of NASA ${craft.name}`} loading="lazy" decoding="async"/><h3>{craft.name}</h3><p>{craft.note}</p></a>)}</div></section>
 
-    <section className="galaxy-explorer"><div className="galaxy-sticky"><div className="galaxy-copy" aria-live="polite"><p className="eyebrow"><i/>GALAXY TYPE · 0{activeGalaxy+1} / 0{galaxyTypes.length}</p><h2 key={galaxyTypes[activeGalaxy].name} className="step-change">{galaxyTypes[activeGalaxy].name}.<br/><span>{galaxyTypes[activeGalaxy].label}.</span></h2><p className="galaxy-fact step-change" key={galaxyTypes[activeGalaxy].fact}>{galaxyTypes[activeGalaxy].fact}</p><div className="galaxy-pagination" role="group" aria-label="Choose a galaxy type">{galaxyTypes.map((galaxy,i)=><button type="button" className={activeGalaxy===i?"active":""} aria-label={`Show ${galaxy.name}`} aria-pressed={activeGalaxy===i} onClick={()=>setActiveGalaxy(i)} key={galaxy.name}>0{i+1}</button>)}</div></div><img key={activeGalaxy} className={`galaxy-core galaxy-variant-${activeGalaxy}`} src="/object-galaxy-transparent.png" alt={`${galaxyTypes[activeGalaxy].name} galaxy`} loading="lazy" decoding="async"/><dl><div><dt>TYPE</dt><dd>{galaxyTypes[activeGalaxy].name}</dd></div><div><dt>TYPICAL SCALE</dt><dd>{galaxyTypes[activeGalaxy].scale}</dd></div></dl></div></section>
+    <section className="galaxy-explorer"><div className="galaxy-sticky"><div className="galaxy-copy" aria-live="polite"><p className="eyebrow"><i/>GALAXY TYPE · 0{activeGalaxy+1} / 0{galaxyTypes.length}</p><h2 key={galaxyTypes[activeGalaxy].name} className="step-change">{galaxyTypes[activeGalaxy].name}.<br/><span>{galaxyTypes[activeGalaxy].label}.</span></h2><p className="galaxy-fact step-change" key={galaxyTypes[activeGalaxy].fact}>{galaxyTypes[activeGalaxy].fact}</p><div className="galaxy-pagination" role="group" aria-label="Choose a galaxy type">{galaxyTypes.map((galaxy,i)=><button type="button" className={activeGalaxy===i?"active":""} aria-label={`Show ${galaxy.name}`} aria-pressed={activeGalaxy===i} onClick={()=>setActiveGalaxy(i)} key={galaxy.name}>0{i+1}</button>)}</div></div><div className="galaxy-core"><img key={activeGalaxy} className={`galaxy-asset galaxy-variant-${activeGalaxy}`} src="/object-galaxy-transparent.png" alt={`${galaxyTypes[activeGalaxy].name} galaxy`} loading="lazy" decoding="async"/></div><dl><div><dt>TYPE</dt><dd>{galaxyTypes[activeGalaxy].name}</dd></div><div><dt>TYPICAL SCALE</dt><dd>{galaxyTypes[activeGalaxy].scale}</dd></div></dl></div></section>
 
     <section className="constellation-explorer"><div className="cinematic-sticky"><div className="constellation-copy"><p className="eyebrow"><i/>CELESTIAL NAVIGATION · 0{activeConstellation+1} / 0{constellations.length}</p><h2 aria-label="Connect the night sky."><AnimatedChars text="Connect the"/><br/><span><AnimatedChars text="night sky."/></span></h2><div className="constellation-menu">{constellations.map((name,i)=><button className={activeConstellation===i?"active":""} key={name} onClick={()=>setActiveConstellation(i)}><span>0{i+1}</span>{name}</button>)}</div><p className="constellation-fact step-change" key={constellationFacts[activeConstellation]}>{constellationFacts[activeConstellation]}</p></div><div className="constellation-stage"><img key={constellations[activeConstellation]} className={`constellation-step constellation-variant-${activeConstellation}`} src="/object-constellation-transparent.png" alt={`${constellations[activeConstellation]} constellation`} loading="lazy" decoding="async" style={{transform:`rotate(${activeConstellation*34}deg) scale(${1-activeConstellation*.035})`}}/><span key={`${constellations[activeConstellation]}-name`} className="constellation-name step-change">{constellations[activeConstellation]}</span></div><img className="constellation-mascot" src="/astronaut-guide.png" alt="Mio pointing toward the constellations" loading="lazy" decoding="async"/></div></section>
 

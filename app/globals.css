@@ -456,6 +456,12 @@ main.exhibition-page{overflow:hidden!important;background:#05070c!important;colo
 .signal-detail div{margin-top:16px}
 
 /* Unified site typography */
+/* GSAP owns these transforms; a second CSS interpolation makes scroll motion lag. */
+.spacecraft-card{transition:background .35s,box-shadow .35s,border-color .35s}
+.story-line{transition:none}
+.object-grid>a>.space-asset{transition:filter .4s}
+.galaxy-core{animation:none}
+.galaxy-asset{width:100%;height:100%;object-fit:contain;animation:galaxy-step-in .72s cubic-bezier(.2,.8,.2,1) both}
 html,body,button,input,textarea,select{font-family:"Pretendard",Arial,sans-serif!important}
 h1,h2,h3,.story-line strong{font-weight:600!important}
 p,small,dt,dd,label,input,textarea{font-weight:400!important}
