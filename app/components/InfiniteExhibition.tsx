@@ -48,7 +48,8 @@ export default function InfiniteExhibition({ chapter, title, lede, note, items, 
   }, [dragging, go]);
 
   const onWheel = (event: React.WheelEvent<HTMLDivElement>) => {
-    const motion = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+    if (event.ctrlKey || (!event.shiftKey && Math.abs(event.deltaX) <= Math.abs(event.deltaY))) return;
+    const motion = event.deltaX || event.deltaY;
     if (Math.abs(motion) < 12 || wheelLock.current) return;
     wheelLock.current = true;
     go(motion > 0 ? 1 : -1);

@@ -218,7 +218,7 @@ html,body{overflow-x:clip}main{overflow:visible!important;max-width:none}.ar-pag
 
 /* Consistent breathing room prevents adjacent main-page interactions competing. */
 main:not(.ar-page):not(.subpage){background-color:#02040a;background-image:linear-gradient(rgba(2,4,10,.78),rgba(2,4,10,.78)),url('/starfield-background.png');background-size:cover;background-position:center;background-repeat:no-repeat}
-main:not(.ar-page):not(.subpage)>section+section{margin-top:0!important;padding-top:300px!important;box-sizing:content-box}
+main:not(.ar-page):not(.subpage)>section+section:not([data-scroll-scene]){margin-top:0!important;padding-top:clamp(72px,12svh,160px)!important;box-sizing:content-box}
 
 /* Preserve 8K detail by painting each subpage viewport-sized chapter separately. */
 .subpage{background:#02040a!important}.subpage>.sub-hero,.subpage .detail-row{background-color:#02040a!important;background-image:linear-gradient(180deg,rgba(2,4,10,.72),rgba(2,4,10,.84)),url('/space-panorama-crisp-8k.webp')!important;background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important}.subpage>.detail-list{background:#02040a!important}
@@ -465,3 +465,114 @@ main.exhibition-page{overflow:hidden!important;background:#05070c!important;colo
 html,body,button,input,textarea,select{font-family:"Pretendard",Arial,sans-serif!important}
 h1,h2,h3,.story-line strong{font-weight:600!important}
 p,small,dt,dd,label,input,textarea{font-weight:400!important}
+
+/* Native travel ranges for the home journey. The stage alone clips artwork. */
+main > section[data-scroll-scene] {
+  display: block !important;
+  height: calc(var(--stage-height, 100svh) + var(--travel)) !important;
+  min-height: 0 !important;
+  overflow: clip !important;
+  padding-block: 0 !important;
+}
+main > section[data-scroll-scene] > [data-scroll-stage] {
+  position: sticky !important;
+  top: 0 !important;
+}
+.constellation-copy .constellation-menu { touch-action: pan-x pan-y pinch-zoom; }
+
+/* Keep navigation and the scene controls in separate lanes. */
+.planet-scroll .planet-index { display:none }
+.planet-scroll .section-head { top:max(88px,11svh) }
+.galaxy-sticky dl { right:9vw; gap:4vw; margin:0 }
+.galaxy-sticky dl dd { font-size:clamp(16px,2vw,32px); overflow-wrap:anywhere }
+.galaxy-copy, .belt-copy, .constellation-copy { top:max(88px,12svh) }
+.satellite-orbit .cinematic-sticky[data-scroll-stage] {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  align-items:center; gap:4vw; padding:90px 7vw 32px;
+  min-height:100svh!important; height:auto!important;
+}
+.satellite-orbit .satellite-copy, .satellite-orbit .orbit-stage {
+  position:relative; inset:auto; width:100%; min-width:0;
+}
+.satellite-orbit .orbit-stage { height:min(46vw,70svh); }
+.orbit-stage .orbit-earth { min-height:0; min-width:0 }
+.satellite-copy h2 {font-size:clamp(36px,4.8vw,78px);margin:16px 0}
+.satellite-copy .satellite-roster {margin-top:16px;gap:8px}
+.satellite-copy .satellite-roster button {padding:10px;min-height:48px}
+.asteroid-belt .asteroid-index {right:max(8vw,115px)}
+@media(max-width:1100px){
+  main .scroll-top-btn, main .mascot-guide {bottom:auto;top:10px;right:126px}
+  main .mascot-guide {right:74px;align-items:flex-start}
+  main .mascot-trigger, main .scroll-top-btn {width:42px;height:42px}
+  main .scroll-top-btn img {width:22px;height:22px}
+  main .mio-chat {position:fixed;top:70px;right:12px;width:min(420px,calc(100vw - 24px));max-height:calc(100dvh - 86px);overflow:auto}
+  .asteroid-belt .asteroid-index {right:5vw;left:5vw}
+  .satellite-copy .satellite-roster button b {font-size:13px}
+  .galaxy-sticky dl {right:5vw;bottom:5svh}
+  .galaxy-sticky dl div {min-width:0}
+  .galaxy-copy {width:89vw}
+}
+@media(max-width:900px){
+  .satellite-orbit .cinematic-sticky[data-scroll-stage] {
+    grid-template-columns: minmax(0,1fr); grid-template-rows:auto 1fr;
+    padding:82px 5vw 18px;gap:18px;
+  }
+  .satellite-copy h2 {font-size:clamp(30px,5svh,48px);margin:10px 0}
+  .satellite-copy .satellite-roster {max-height:156px;overflow-y:auto}
+  .satellite-copy .satellite-roster button {min-height:44px;padding:7px 4px}
+  .satellite-orbit .orbit-stage {height:100%;min-height:210px;max-height:42svh;width:min(100%,480px);margin:auto}
+  .satellite-copy dl {margin:12px 0}
+  .orbit-stage .satellite-step {max-width:48px;max-height:48px}
+  .planet-scroll .section-head {top:78px}
+  .planet-scroll .section-head h2 {font-size:clamp(28px,5svh,44px)}
+  .planet-scroll .planet-sticky {min-height:680px!important}
+  .constellation-explorer .constellation-stage {top:48%;height:45%;width:90%;right:5%}
+  .constellation-explorer .constellation-name {font-size:clamp(26px,8vw,62px)}
+  .galaxy-explorer .galaxy-core {width:82vw;right:9vw;top:48%;height:34%}
+  .galaxy-copy h2 {font-size:clamp(30px,5.4svh,52px)}
+  .galaxy-sticky dl dd {font-size:clamp(14px,3.8vw,22px)}
+  .galaxy-sticky dl {display:grid;grid-template-columns:1fr 1fr}
+}
+@media(max-width:800px){
+  .planet-scroll .panorama-planet .planet-index{display:none}
+  .planet-scroll .planet-sticky {min-height:max(680px,100svh)!important}
+  .planet-scroll .panorama-planet {gap:12px}
+  .asteroid-belt .asteroid-index a {padding:12px}
+}
+@media(max-height:640px){
+  main > section[data-scroll-scene] > [data-scroll-stage]:not(.hero-sticky) {min-height:680px!important}
+}
+/* Keep labels clear of moving artwork throughout the transition. */
+.asteroid-belt .belt-mascot {bottom:calc(6svh + 170px);right:10vw;width:min(14vw,21svh)}
+.asteroid-belt .asteroid-layer {mask-image:linear-gradient(160deg,transparent 12%,#000 62%)}
+.galaxy-explorer .galaxy-core {animation:none}
+.planet-scroll .planet-sticky .section-head {top:max(90px,11svh);z-index:12;pointer-events:none}
+.planet-scroll .section-head button,.planet-scroll .section-head a {pointer-events:auto}
+.planet-scroll .panorama-planet:not(.active) {opacity:0;pointer-events:none!important}
+.planet-scroll .panorama-planet.active .planet-copy {min-width:0}
+.planet-scroll .planet-copy dd {font-size:clamp(18px,2.25vw,32px)}
+.planet-scroll .planet-copy dl {gap:20px}
+@media(min-width:801px){
+  .planet-scroll .planet-sticky .section-head h2 {font-size:clamp(34px,6svh,64px);margin:10px 0}
+  .planet-scroll .planet-heading-actions {margin:10px 0}
+  .planet-scroll .panorama-planet .planet-image {width:min(33vw,43svh)!important;height:min(33vw,43svh)!important;margin:0}
+  .planet-scroll .planet-sticky .panorama-planet {top:69%!important}
+  .planet-scroll .panorama-planet .planet-copy {width:min(36vw,440px);margin-left:5vw}
+  .planet-scroll .planet-sticky {min-height:720px!important}
+  .planet-scroll .planet-copy dl {flex-wrap:wrap}
+}
+@media(max-width:800px){
+  .planet-scroll .planet-sticky .section-head {top:78px}
+  .planet-scroll .planet-sticky .panorama-planet {align-items:center;justify-content:center}
+  .planet-scroll .planet-image {margin:0}
+  .planet-scroll .planet-copy dd {font-size:clamp(18px,6vw,24px)}
+  .asteroid-belt .belt-mascot {bottom:calc(6svh + 216px);width:min(22vw,13svh)}
+  .satellite-copy dd {font-size:clamp(16px,5vw,22px)}
+  .satellite-copy .satellite-roster {gap:6px;max-height:144px}
+  .satellite-orbit .orbit-stage {min-height:172px}
+}
+@media(min-width:1101px){
+  .finale .finale-mascot-wrap {right:8vw;width:26vw;bottom:4vh;height:64vh}
+  .constellation-explorer .constellation-stage {right:4vw;width:44vw;overflow:clip}
+  .constellation-explorer .constellation-name {font-size:6vw}
+}
