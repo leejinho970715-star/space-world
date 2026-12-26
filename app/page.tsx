@@ -158,7 +158,7 @@ export default function Home() {
     };
     addScene(heroSection?.querySelector<HTMLElement>(".hero-sticky")??heroSection,{distance:1100,timeline:heroTimeline});
     addScene(asteroidSection?.querySelector<HTMLElement>(".cinematic-sticky")??null,{distance:800,timeline:asteroidTimeline});
-    const galaxyTimeline=gsap.timeline({paused:true}).fromTo(".galaxy-core",{scale:.18,opacity:.3},{scale:1.2,opacity:1,duration:1,ease:"none"});
+    const galaxyTimeline=gsap.timeline({paused:true}).fromTo(".galaxy-core",{scale:.72,opacity:.85},{scale:1.2,opacity:1,duration:1,ease:"none"});
     const orbitTimeline=gsap.timeline({paused:true}).to(".orbit-earth",{rotation:70,duration:1,ease:"none"});
     const steppedSections=[
       {selector:".galaxy-sticky",key:"galaxy" as const,length:galaxyTypes.length,set:setActiveGalaxy},
@@ -167,7 +167,10 @@ export default function Home() {
       {selector:".planet-sticky",key:"planet" as const,length:planets.length,set:setActivePlanet},
     ];
     steppedSections.forEach(item=>addScene(document.querySelector<HTMLElement>(item.selector),{
-      distance:(item.length-1)*220,count:item.length,setIndex:item.set, bind:select=>selections.current.set(item.key,select),
+      ...(item.key==="galaxy" || item.key==="constellation"
+        ? {distance:item.length*720, fullSteps:true}
+        : {distance:(item.length-1)*220}),
+      count:item.length,setIndex:item.set, bind:select=>selections.current.set(item.key,select),
       timeline:item.key==="galaxy"?galaxyTimeline:item.key==="satellite"?orbitTimeline:undefined,
     }));
     gsap.utils.toArray<HTMLElement>(".gsap-reveal").forEach(el=>gsap.from(el,{y:80,opacity:0,duration:1.1,scrollTrigger:{trigger:el,start:"top 88%",toggleActions:"play none none reset"}}));

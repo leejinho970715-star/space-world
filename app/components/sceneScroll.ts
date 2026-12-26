@@ -7,10 +7,17 @@ export type ScrollScene = {
   setIndex?: (index: number) => void;
   bind?: (select:(index:number)=>void)=>void;
   count?: number;
+  fullSteps?: boolean;
 };
 
 export function progressAt(y:number, start:number, distance:number) {
   return Math.max(0, Math.min(1, (y-start)/Math.max(1,distance)));
+}
+
+// Give the first and last entries the same reading distance as the middle ones.
+export function stepAt(progress:number, count:number, fullSteps=false) {
+  return fullSteps ? Math.min(count-1, Math.floor(progress*count))
+    : Math.round(1e-6+progress*(count-1));
 }
 
 // CSS holds each stage in place. No wheel, touch or keyboard events are cancelled.
@@ -37,7 +44,7 @@ export function installSceneScroll(scenes: ScrollScene[]) {
       if(progress===stage.last) continue;
       stage.last=progress;
       scene.timeline?.progress(progress);
-      const index=Math.round(1e-6+progress*((scene.count??1)-1));
+      const index=stepAt(progress,scene.count??1,scene.fullSteps);
       if(index!==stage.index) {
         stage.index=index;
         scene.setIndex?.(index);
@@ -60,7 +67,7 @@ export function installSceneScroll(scenes: ScrollScene[]) {
       stage.index=index;
       scene.setIndex?.(index);
       // Keep direct navigation in sync with the next wheel or touch gesture.
-      const progress=index/(scene.count-1);
+      const progress=scene.fullSteps ? (index+.5)/scene.count : index/(scene.count-1);
       window.scrollTo({top:stage.start+scene.distance*progress,behavior:"instant"});
     });
   }

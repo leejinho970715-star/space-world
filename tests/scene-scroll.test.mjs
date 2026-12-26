@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {progressAt,installSceneScroll} from '../app/components/sceneScroll.ts';
+import {stepAt,progressAt,installSceneScroll} from '../app/components/sceneScroll.ts';
 
 test('scene travel clamps and replays in both directions',()=>{
   assert.deepEqual([0,500,900,1400,900,500,1300].map(y=>progressAt(y,500,800)),[0,0,.5,1,.5,0,1]);
@@ -26,4 +26,15 @@ test('native scroll, manual controls, layout changes and cleanup stay in sync',(
     assert.deepEqual(indexes,[7,0,3,5,6,0]);
     cleanup();assert.equal(listeners.size,0);assert.deepEqual(section.dataset,{});
   } finally {for(const [k,v] of old)if(v===undefined)delete globalThis[k];else globalThis[k]=v}
+});
+
+test('galaxy and constellation stay pinned for a full final step',()=>{
+  for(const count of [4,5]){
+    for(let i=0;i<count;i++){
+      for(const offset of [0,360,719]){
+        assert.equal(stepAt(progressAt(i*720+offset,0,count*720),count,true),i);
+      }
+    }
+    assert.equal(stepAt(1,count,true),count-1);
+  }
 });
