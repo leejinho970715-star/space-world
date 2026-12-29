@@ -3,13 +3,16 @@ import "./globals.css";
 
 const siteTitle = "Space World — Explorer App";
 const siteDescription = "Complete a six-stage journey from Earth to Satellites, record every discovery in your Flight Log, and become a Space World explorer.";
-const socialImage = "https://leejinho970715-star.github.io/space-world/og-space-world.jpg";
+const socialImage = "https://space-world-rosy.vercel.app/og-space-world.jpg";
 
 export const metadata: Metadata = {
+  metadataBase: new URL('https://space-world-rosy.vercel.app'),
+  alternates: { canonical: '/' },
   title: siteTitle,
   description: siteDescription,
   icons: { icon: "/favicon.svg" },
   openGraph: {
+    url: 'https://space-world-rosy.vercel.app/',
     type: "website",
     locale: "en_US",
     siteName: "Space World",
